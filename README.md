@@ -3,7 +3,7 @@
 Proxecto de fin de ciclo de ASIR (IES de Teis, Vigo) — Miguel Macías Rodríguez, decembro 2026.
 
 Este repositorio recolle os scripts e ficheiros de configuración **completos** que na memoria
-(capítulo 7, «Código») aparecen só como bloques representativos.
+(apartado 7, «Código») aparecen só como bloques representativos.
 
 | Ruta | Apartado da memoria | Contido |
 | --- | --- | --- |
