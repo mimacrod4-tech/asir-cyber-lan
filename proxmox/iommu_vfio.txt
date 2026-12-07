@@ -1,0 +1,38 @@
+# 1) BIOS/UEFI: IOMMU (AMD: SVM Mode + IOMMU; Intel: VT-x + VT-d) e Above 4G Decoding
+
+# 2) Parámetros do kernel
+#    Con GRUB (/etc/default/grub):
+GRUB_CMDLINE_LINUX_DEFAULT="quiet iommu=pt"            # AMD EPYC (servidor)
+GRUB_CMDLINE_LINUX_DEFAULT="quiet intel_iommu=on iommu=pt"   # Intel (laboratorio)
+update-grub
+#    Con systemd-boot (UEFI con raíz en ZFS): editar /etc/kernel/cmdline cos mesmos
+#    parámetros e executar:
+proxmox-boot-tool refresh
+
+# 3) Módulos VFIO (/etc/modules)
+vfio
+vfio_iommu_type1
+vfio_pci
+
+# 4) Impedir que o host use a GPU (/etc/modprobe.d/blacklist-gpu.conf)
+blacklist nouveau
+blacklist nvidia
+blacklist nvidiafb
+
+# 5) Reservar a GPU para vfio-pci (identificadores con: lspci -nn | grep -i nvidia), neste caso úsanse os da tarxeta RTX 3060ti, empregada no laboratorio de probas:
+echo "options vfio-pci ids=10de:2489,10de:228b disable_vga=1" > /etc/modprobe.d/vfio.conf
+
+# 6) Actualizar initramfs e reiniciar
+update-initramfs -u -k all
+reboot
+
+# 7) Verificación
+dmesg | grep -e DMAR -e AMD-Vi -e IOMMU
+lspci -nnk | grep -A3 -i nvidia          # debe aparecer: Kernel driver in use: vfio-pci
+find /sys/kernel/iommu_groups/ -type l | sort -V
+
+# VM Windows 11 (/etc/pve/qemu-server/<VM_ID>.conf, extracto)
+bios: ovmf
+machine: q35
+cpu: host
+hostpci0: 0000:01:00,pcie=1,x-vga=1

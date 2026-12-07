@@ -1,0 +1,17 @@
+configure terminal
+enable secret CONTRASINAL_SEGREDO
+service password-encryption
+ip domain-name cyber.lan
+username admin secret CONTRASINAL_SECRETO
+crypto key generate rsa modulus 2048
+ip ssh version 2
+ip access-list standard ADMIN_SSH
+ permit host 192.168.10.20
+ permit host 192.168.10.21
+ permit host 192.168.10.22
+line vty 0 15
+ login local
+ transport input ssh
+ access-class ADMIN_SSH in
+end
+write memory

@@ -1,0 +1,39 @@
+enable
+configure terminal
+hostname ACC4
+no ip domain-lookup
+vlan 10
+ name ADMIN
+vlan 50
+ name CCTV
+vlan 999
+ name BLACKHOLE
+interface vlan 10
+ ip address 192.168.10.253 255.255.255.0
+ no shutdown
+ip default-gateway 192.168.10.1
+interface GigabitEthernet0/1
+ description Trunk cara ao Core
+ switchport mode trunk
+ switchport trunk allowed vlan 10,50
+interface range FastEthernet0/1 - 2
+ description Equipos de administracion
+ switchport mode access
+ switchport access vlan 10
+ spanning-tree portfast
+interface range FastEthernet0/3 - 5
+ description Camaras IP
+ switchport mode access
+ switchport access vlan 50
+ spanning-tree portfast
+interface range FastEthernet0/6 - 9
+ description Xestion IPMI dos servidores
+ switchport mode access
+ switchport access vlan 10
+ spanning-tree portfast
+interface range FastEthernet0/10 - 24 , GigabitEthernet0/2
+ switchport mode access
+ switchport access vlan 999
+ shutdown
+end
+write memory

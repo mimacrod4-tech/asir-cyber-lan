@@ -1,0 +1,50 @@
+enable
+configure terminal
+hostname ACC3
+no ip domain-lookup
+vlan 10
+ name ADMIN
+vlan 40
+ name BYOD
+vlan 50
+ name CCTV
+vlan 60
+ name VISITANTES
+vlan 999
+ name BLACKHOLE
+interface vlan 10
+ ip address 192.168.10.252 255.255.255.0
+ no shutdown
+ip default-gateway 192.168.10.1
+! O trunk non é porto protexido: todo o tráfico sobe a pfSense
+interface GigabitEthernet0/1
+ description Trunk cara ao Core
+ switchport mode trunk
+ switchport trunk allowed vlan 10,40,50,60
+! Rosetas BYOD: illadas entre si e cunha única MAC por porto
+interface range FastEthernet0/1 - 10
+ description Portos de acceso zona BYOD
+ switchport mode access
+ switchport access vlan 40
+ switchport protected
+ switchport port-security
+ switchport port-security maximum 1
+ switchport port-security violation shutdown
+ switchport port-security mac-address sticky
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+interface range FastEthernet0/11 - 12
+ description AP Wi-Fi 6
+ switchport mode access
+ switchport access vlan 60
+interface range FastEthernet0/13 - 15
+ description Camaras IP corredores e descanso
+ switchport mode access
+ switchport access vlan 50
+ spanning-tree portfast
+interface range FastEthernet0/16 - 24 , GigabitEthernet0/2
+ switchport mode access
+ switchport access vlan 999
+ shutdown
+end
+write memory

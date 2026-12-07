@@ -1,0 +1,49 @@
+# Firewall > Aliases
+VDI_VMS         Network  192.168.10.30/31, 192.168.10.32/29
+DC_AD           Host     192.168.10.12, 192.168.10.13
+NVR             Host     192.168.10.17
+TRUENAS         Host     192.168.10.15
+GUACAMOLE       Host     192.168.10.18
+IMPRESORA       Host     192.168.10.23
+RFC1918         Network  10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16
+P_SUNSHINE_TCP  Port     47984:47990, 48010
+P_SUNSHINE_UDP  Port     47998:48000, 48002
+P_AD            Port     53, 88, 123, 135, 389, 445, 464, 636, 3268, 3269, 49152:65535
+
+# Firewall > Rules (Acción | Protocolo | Orixe | Destino | Porto | Descrición)
+
+VLAN 10 (Administración / CPD)
+1  BLOQUEAR | any     | VDI_VMS     | This Firewall | any            | As VM VDI non acceden á xestión do cortalumes
+2  PERMITIR | any     | VDI_VMS     | !RFC1918      | any            | As VM VDI só saen á WAN
+3  BLOQUEAR | any     | VDI_VMS     | any           | any            | Resto de redes internas bloqueadas (rexistro activo)
+4  PERMITIR | any     | VLAN10 net  | any           | any            | Administración e servidores do CPD (inclúe o NVR cara ás cámaras da VLAN 50)
+
+VLAN 20 (PRO)
+1  BLOQUEAR | TCP     | VLAN20 net  | This Firewall | 22, 80, 443    | Sen acceso á xestión
+2  PERMITIR | TCP/UDP | VLAN20 net  | DC_AD         | P_AD           | Dominio: DNS, Kerberos, LDAP, SMB
+3  PERMITIR | TCP     | VLAN20 net  | TRUENAS       | 445            | Cartafoles persoais (SMB)
+4  PERMITIR | any     | VLAN20 net  | !RFC1918      | any            | Internet para xogo en liña
+
+VLAN 30 (Clientes lixeiros VDI)
+1  PERMITIR | TCP     | VLAN30 net  | VDI_VMS       | P_SUNSHINE_TCP | Moonlight: control e RTSP
+2  PERMITIR | UDP     | VLAN30 net  | VDI_VMS       | P_SUNSHINE_UDP | Moonlight: vídeo, control e audio
+3  PERMITIR | TCP/UDP | VLAN30 net  | DC_AD         | P_AD           | Dominio, DNS e hora (NTP)
+4  PERMITIR | TCP     | VLAN30 net  | !RFC1918      | 80, 443        | Actualizacións, só coa programación XANELA_MANTEMENTO
+
+VLAN 40 (BYOD)
+1  PERMITIR | TCP     | VLAN40 net  | GUACAMOLE     | 443            | Acceso web ao escritorio virtual
+2  PERMITIR | TCP     | VLAN40 net  | IMPRESORA     | 9100, 631      | Impresión en recepción
+3  PERMITIR | TCP/UDP | VLAN40 net  | This Firewall | 53             | Resolución de nomes (DNS Resolver)
+4  BLOQUEAR | any     | VLAN40 net  | RFC1918       | any            | Illamento das demais redes internas
+5  PERMITIR | TCP     | VLAN40 net  | any           | 80, 443        | Navegación
+
+VLAN 50 (CCTV)
+1  PERMITIR | any     | VLAN50 net  | NVR           | any            | Respostas, NTP e eventos cara ao NVR; sen saída á WAN
+
+VLAN 60 (Wi-Fi visitantes, con Portal Cautivo)
+1  PERMITIR | TCP/UDP | VLAN60 net  | This Firewall | 53             | DNS
+2  BLOQUEAR | any     | VLAN60 net  | RFC1918       | any            | Illamento total das redes internas
+3  PERMITIR | any     | VLAN60 net  | any           | any            | Internet, con limitador por cliente
+
+WAN
+Sen regras de entrada (Default Deny) e sen redireccións de portos (NAT outbound automático).

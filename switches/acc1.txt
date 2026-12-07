@@ -1,0 +1,53 @@
+enable
+configure terminal
+hostname ACC1
+no ip domain-lookup
+vlan 10
+ name ADMIN
+vlan 30
+ name VDI
+vlan 50
+ name CCTV
+vlan 60
+ name VISITANTES
+vlan 999
+ name BLACKHOLE
+interface vlan 10
+ ip address 192.168.10.250 255.255.255.0
+ no shutdown
+ip default-gateway 192.168.10.1
+interface GigabitEthernet0/1
+ description Trunk cara ao Core
+ switchport mode trunk
+ switchport trunk allowed vlan 10,30,50,60
+! Thin clients VDI
+interface range FastEthernet0/1 - 10
+ description Thin clients VDI
+ switchport mode access
+ switchport access vlan 30
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+! Recepción e impresora
+interface range FastEthernet0/11 - 12
+ description Recepcion e impresora
+ switchport mode access
+ switchport access vlan 10
+ spanning-tree portfast
+! Cámaras IP de acceso
+interface range FastEthernet0/13 - 17
+ description Camaras IP
+ switchport mode access
+ switchport access vlan 50
+ spanning-tree portfast
+! Punto de acceso Wi-Fi 6 (visitantes)
+interface FastEthernet0/18
+ description AP Wi-Fi 6
+ switchport mode access
+ switchport access vlan 60
+! Portos sen uso
+interface range FastEthernet0/19 - 24 , GigabitEthernet0/2
+ switchport mode access
+ switchport access vlan 999
+ shutdown
+end
+write memory

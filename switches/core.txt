@@ -1,0 +1,68 @@
+enable
+configure terminal
+hostname CORE
+no ip domain-lookup
+no ip routing
+! Creación e nomeado de VLANs
+vlan 10
+ name ADMIN
+vlan 20
+ name PRO
+vlan 30
+ name VDI
+vlan 40
+ name BYOD
+vlan 50
+ name CCTV
+vlan 60
+ name VISITANTES
+vlan 999
+ name BLACKHOLE
+! IP de xestión (só na VLAN 10)
+interface vlan 10
+ ip address 192.168.10.254 255.255.255.0
+ no shutdown
+ip default-gateway 192.168.10.1
+! Troncal cara a pfSense (no deseño real, VM no nodo 1)
+interface GigabitEthernet0/1
+ description Trunk cara a pfSense
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk allowed vlan 10,20,30,40,50,60
+! Troncais cara aos 4 switches de acceso
+interface range FastEthernet0/1 - 4
+ description Trunk cara aos switches de acceso
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk allowed vlan 10,20,30,40,50,60
+! Agregacións LACP cara aos nodos Proxmox VE (2 portos por nodo)
+interface range FastEthernet0/5 - 6
+ description Nodo 1 Proxmox VE
+ channel-group 1 mode active
+interface range FastEthernet0/7 - 8
+ description Nodo 2 Proxmox VE
+ channel-group 2 mode active
+interface range Port-channel 1 - 2
+ description Troncal LACP cara aos nodos Proxmox VE
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk allowed vlan 10,20,30,40,50,60
+! Agregacións LACP cara a TrueNAS e PBS (VLAN 10)
+interface range FastEthernet0/9 - 10
+ description TrueNAS
+ channel-group 3 mode active
+interface range FastEthernet0/11 - 12
+ description PBS
+ channel-group 4 mode active
+interface range Port-channel 3 - 4
+ description LACP TrueNAS e PBS
+ switchport mode access
+ switchport access vlan 10
+ spanning-tree portfast
+! Portos sen uso: apagados e na VLAN nula
+interface range FastEthernet0/13 - 24 , GigabitEthernet0/2
+ switchport mode access
+ switchport access vlan 999
+ shutdown
+end
+write memory
